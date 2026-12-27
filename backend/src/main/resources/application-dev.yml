@@ -1,0 +1,33 @@
+spring:
+  datasource:
+    url: ${DB_URL:jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/${DB_NAME:printtogether}?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.MySQLDialect
+  flyway:
+    enabled: true
+
+server:
+  servlet:
+    session:
+      cookie:
+        secure: false
+
+app:
+  storage:
+    local-dir: ${STORAGE_LOCAL_DIR:./uploads}
+  otp:
+    expiry-seconds: 300
+    resend-cooldown-seconds: 30
+    max-attempts: 5
+
+logging:
+  level:
+    com.printtogether: DEBUG
+    org.flywaydb: INFO
