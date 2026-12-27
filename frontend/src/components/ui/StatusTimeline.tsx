@@ -49,7 +49,7 @@ export function StatusTimeline({ status, cancelReason, compact = false }: Status
             </p>
             {isRefundPending && (
               <p className="mt-1.5 text-xs font-medium opacity-80">
-                Mock UI state: refunds typically reflect within 3–5 business days once processed.
+                Refunds typically reflect within 3–5 business days once processed by the operator.
               </p>
             )}
           </div>

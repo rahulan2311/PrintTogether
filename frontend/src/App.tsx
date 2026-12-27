@@ -43,7 +43,7 @@ export function App() {
           {/* Operator login (public route, no registration) */}
           <Route path="/operator/login" element={<OperatorLoginPage />} />
 
-          {/* Operator workspace (mock UI route guard inside OperatorLayout) */}
+          {/* Operator workspace (protected by OperatorLayout & backend RBAC) */}
           <Route element={<OperatorLayout />}>
             <Route path="/operator/dashboard" element={<OperatorDashboardPage />} />
             <Route path="/operator/orders" element={<OperatorOrdersPage />} />

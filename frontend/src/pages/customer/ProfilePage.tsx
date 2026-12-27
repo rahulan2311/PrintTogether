@@ -20,7 +20,7 @@ export function ProfilePage() {
         <EmptyState
           icon={<User className="h-6 w-6" />}
           title="Sign in to view your profile"
-          description="Use the mock Mobile OTP login flow to create or manage your customer profile."
+          description="Sign in with your mobile number to view or update your customer profile."
           action={
             <Link to="/login">
               <Button>Login with Mobile OTP</Button>
@@ -57,7 +57,7 @@ export function ProfilePage() {
 
       <Card padding="lg" className="mt-6">
         <form onSubmit={handleSave} className="space-y-4">
-          <Input label="Mobile number" value={customer.mobile} disabled hint="Verified via OTP (mock)." />
+          <Input label="Mobile number" value={customer.mobile} disabled hint="Verified via Mobile OTP." />
           <Input
             label="Full name"
             value={name}

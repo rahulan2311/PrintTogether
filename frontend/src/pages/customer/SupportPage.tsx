@@ -5,7 +5,9 @@ import { FAQ_ITEMS } from '../../data/mockData'
 import { useAppState } from '../../context/AppStateContext'
 
 export function SupportPage() {
-  const { settings, showToast } = useAppState()
+  const { settings } = useAppState()
+  const whatsappDigits = settings.whatsappNumber.replace(/\D/g, '')
+  const telDigits = settings.supportPhone.replace(/[^\d+]/g, '')
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-12 sm:px-6">
@@ -24,20 +26,21 @@ export function SupportPage() {
           </span>
           <h2 className="text-base font-bold text-[#20243A]">Phone &amp; WhatsApp</h2>
           <p className="text-sm text-[#68708A]">
-            Call: <strong className="text-[#20243A]">{settings.supportPhone}</strong>
+            Call:{' '}
+            <a href={`tel:${telDigits}`} className="font-semibold text-[#20243A] hover:text-[#6575E8]">
+              {settings.supportPhone}
+            </a>
           </p>
-          <Button
-            leftIcon={<MessageCircle className="h-4 w-4" />}
-            onClick={() =>
-              showToast({
-                variant: 'info',
-                title: 'WhatsApp placeholder',
-                description: `In production this opens chat with ${settings.whatsappNumber}.`,
-              })
-            }
+          <a
+            href={`https://wa.me/${whatsappDigits}`}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-block"
           >
-            Chat on WhatsApp (Placeholder)
-          </Button>
+            <Button leftIcon={<MessageCircle className="h-4 w-4" />}>
+              Chat on WhatsApp
+            </Button>
+          </a>
         </Card>
 
         <Card padding="lg" className="space-y-3">

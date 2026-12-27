@@ -94,7 +94,7 @@ export function PriceSummaryCard({ summary, title = 'Price Summary' }: PriceSumm
         <div className="flex items-start gap-2 rounded-xl bg-white/65 p-3 text-xs leading-relaxed text-[#68708A]">
           <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#6575E8]" aria-hidden="true" />
           <span>
-            Billing is based strictly on chargeable printed sides (B&amp;W ₹3, Colour ₹10). Double-sided printing reduces paper sheets, not chargeable printed sides. Page counts are mock UI estimates.
+            Billing is based strictly on chargeable printed sides (B&amp;W ₹3, Colour ₹10). Double-sided printing reduces paper sheets, not chargeable printed sides. Exact page counts are verified by the server on upload.
           </span>
         </div>
       </div>

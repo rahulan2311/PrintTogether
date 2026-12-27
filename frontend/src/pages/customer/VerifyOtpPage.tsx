@@ -155,7 +155,7 @@ export function VerifyOtpPage() {
                   if (otpError) setOtpError('')
                 }}
                 error={otpError}
-                hint="Mock tip: enter 123456 to succeed, or 000000 to preview error state."
+                hint="Enter the 6-digit code generated for your number."
                 className="text-center text-lg font-bold tracking-[0.35em] tabular-nums"
               />
 

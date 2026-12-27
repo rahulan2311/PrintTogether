@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
-    "test": "node --test src/lib/pricing.test.ts src/lib/api.test.ts src/lib/theme.test.ts"
+    "test": "node --test src/lib/pricing.test.ts src/lib/api.test.ts"
   },
   "dependencies": {
     "lucide-react": "^1.96.0",

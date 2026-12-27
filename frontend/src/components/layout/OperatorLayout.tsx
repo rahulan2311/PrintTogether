@@ -14,7 +14,6 @@ import {
 import { Logo } from '../ui/Logo'
 import { Badge } from '../ui/Badge'
 import { LoadingState } from '../ui/LoadingState'
-import { ThemeToggle } from '../ui/ThemeToggle'
 import { useAppState } from '../../context/AppStateContext'
 
 const sidebarLinks = [
@@ -156,7 +155,6 @@ export function OperatorLayout() {
             </div>
           </div>
           <div className="flex items-center gap-3">
-            <ThemeToggle />
             <span className="hidden rounded-full border border-white/80 bg-white/70 px-3 py-1 text-xs font-semibold text-[#68708A] sm:inline-flex">
               Live Session
             </span>

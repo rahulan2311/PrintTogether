@@ -29,7 +29,7 @@ export function LoginPage() {
       showToast({
         variant: 'info',
         title: 'OTP sent',
-        description: `Code sent to ${res.mobile} (check backend console in dev mode).`,
+        description: `Verification code generated for ${res.mobile}.`,
       })
       navigate('/verify-otp')
     } catch (err) {
@@ -67,7 +67,7 @@ export function LoginPage() {
               if (error) setError('')
             }}
             error={error}
-            hint="We'll send a 6-digit verification code (simulated in Phase 2.5)."
+            hint="We'll send a 6-digit verification code to verify your mobile number."
           />
 
           <Button
@@ -83,7 +83,7 @@ export function LoginPage() {
 
         <div className="mt-5 flex items-start gap-2 rounded-xl bg-[#F4F5FA] p-3 text-xs text-[#68708A]">
           <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#6575E8]" aria-hidden="true" />
-          <span>UI-only mock authentication. No SMS is actually sent.</span>
+          <span>Protected by server-side HttpOnly sessions. Live SMS delivery activates after DLT approval.</span>
         </div>
 
         <p className="mt-5 text-center text-xs text-[#68708A]">

@@ -3,7 +3,6 @@ import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { Menu, X, Upload, User, LogOut, MapPin, Clock } from 'lucide-react'
 import { Logo } from '../ui/Logo'
 import { Button } from '../ui/Button'
-import { ThemeToggle } from '../ui/ThemeToggle'
 import { useAppState } from '../../context/AppStateContext'
 
 const navLinks = [
@@ -56,7 +55,6 @@ export function CustomerLayout() {
           </nav>
 
           <div className="hidden items-center gap-2.5 md:flex">
-            <ThemeToggle />
             {customer ? (
               <>
                 <Link
@@ -187,7 +185,7 @@ export function CustomerLayout() {
             <h3 className="text-xs font-bold tracking-wider text-[#20243A] uppercase">Contact &amp; Portal</h3>
             <ul className="mt-3.5 space-y-2.5 text-sm text-[#68708A]">
               <li>Phone: <span className="font-semibold text-[#20243A]">{settings.supportPhone}</span></li>
-              <li>WhatsApp: <span>{settings.whatsappNumber} (placeholder)</span></li>
+              <li>WhatsApp: <a href={`https://wa.me/${settings.whatsappNumber.replace(/\D/g, '')}`} target="_blank" rel="noreferrer" className="font-semibold text-[#20243A] hover:text-[#6575E8]">{settings.whatsappNumber}</a></li>
               <li className="pt-1">
                 <Link
                   to="/operator/login"
@@ -202,7 +200,7 @@ export function CustomerLayout() {
         <div className="border-t border-[#E6E9F4] bg-white/50">
           <div className="mx-auto flex max-w-6xl flex-col gap-1 px-4 py-4 text-xs text-[#68708A] sm:flex-row sm:items-center sm:justify-between sm:px-6">
             <span>&copy; {new Date().getFullYear()} PrintTogether. Family-operated in Tambaram West.</span>
-            <span>UI preview — mock data only, no live payments or backend uploads.</span>
+            <span>Home pickup only · Tambaram West · Operating 6:00 AM – 12:00 midnight.</span>
           </div>
         </div>
       </footer>
