@@ -1,11 +1,13 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { AlertCircle } from 'lucide-react'
+import { AlertCircle, Plus, Trash2 } from 'lucide-react'
 import { Card } from '../../components/ui/Card'
 import { Button } from '../../components/ui/Button'
 import { Input } from '../../components/ui/Input'
+import { Badge } from '../../components/ui/Badge'
 import { LoadingState } from '../../components/ui/LoadingState'
 import { useAppState } from '../../context/AppStateContext'
 import { ApiError, operatorApi, type OperatorSettingsResponseDto } from '../../lib/api'
+import { loadServices, saveServices, type ServiceItem } from '../../lib/servicesCatalog'
 
 export function OperatorSettingsPage() {
   const { operator, refreshPublicInfo, updateSettings, showToast } = useAppState()
@@ -25,6 +27,48 @@ export function OperatorSettingsPage() {
   const [colorRatePerSide, setColorRatePerSide] = useState(10)
   const [minimumOrderAmount, setMinimumOrderAmount] = useState(10)
   const [acceptingOrders, setAcceptingOrders] = useState(true)
+
+  const [services, setServices] = useState<ServiceItem[]>(loadServices)
+  const [newSvcName, setNewSvcName] = useState('')
+  const [newSvcPrice, setNewSvcPrice] = useState('')
+  const [newSvcDesc, setNewSvcDesc] = useState('')
+
+  const handleAddService = (e: FormEvent) => {
+    e.preventDefault()
+    if (!newSvcName.trim() || !newSvcPrice.trim()) {
+      showToast({ variant: 'warning', title: 'Missing fields', description: 'Enter both service name and price label.' })
+      return
+    }
+    const next: ServiceItem[] = [
+      ...services,
+      {
+        id: `svc-${Date.now()}`,
+        name: newSvcName.trim(),
+        priceLabel: newSvcPrice.trim(),
+        description: newSvcDesc.trim() || 'Available for neighbourhood pickup orders in Tambaram West.',
+        enabled: true,
+      },
+    ]
+    setServices(next)
+    saveServices(next)
+    setNewSvcName('')
+    setNewSvcPrice('')
+    setNewSvcDesc('')
+    showToast({ variant: 'success', title: 'Service added', description: 'Now visible on the Home page Services section.' })
+  }
+
+  const toggleService = (id: string) => {
+    const next = services.map((s) => (s.id === id ? { ...s, enabled: !s.enabled } : s))
+    setServices(next)
+    saveServices(next)
+  }
+
+  const removeService = (id: string) => {
+    const next = services.filter((s) => s.id !== id)
+    setServices(next)
+    saveServices(next)
+    showToast({ variant: 'info', title: 'Service removed' })
+  }
 
   const applyDto = (dto: OperatorSettingsResponseDto) => {
     setLoaded(dto)
@@ -252,6 +296,72 @@ export function OperatorSettingsPage() {
           </div>
         </Card>
       </form>
+
+      {/* Services Management (shown on customer Home page) */}
+      <Card padding="md" className="space-y-5">
+        <div>
+          <h2 className="text-base font-bold text-[#20243A]">Printing Services Shown on Home Page</h2>
+          <p className="mt-0.5 text-xs text-[#68708A]">
+            Add, hide, or remove services displayed to customers. Saved in browser storage for instant preview (multi-device sync can be moved to MySQL later).
+          </p>
+        </div>
+
+        <ul className="divide-y divide-[#ECEFF8]">
+          {services.map((svc) => (
+            <li key={svc.id} className="flex flex-col gap-3 py-3 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-sm font-bold text-[#20243A]">{svc.name}</span>
+                  <Badge variant={svc.enabled ? 'blue' : 'amber'}>{svc.priceLabel}</Badge>
+                </div>
+                <p className="mt-0.5 text-xs text-[#68708A]">{svc.description}</p>
+              </div>
+              <div className="flex shrink-0 items-center gap-2">
+                <Button variant="outline" size="sm" onClick={() => toggleService(svc.id)}>
+                  {svc.enabled ? 'Hide' : 'Show'}
+                </Button>
+                {!svc.isDefault && (
+                  <button
+                    type="button"
+                    onClick={() => removeService(svc.id)}
+                    aria-label={`Remove ${svc.name}`}
+                    className="rounded-lg p-2 text-[#68708A] hover:bg-[#FCECEF] hover:text-[#C63641] cursor-pointer"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                )}
+              </div>
+            </li>
+          ))}
+        </ul>
+
+        <form onSubmit={handleAddService} className="space-y-3 border-t border-[#ECEFF8] pt-4">
+          <p className="text-sm font-bold text-[#20243A]">Add a New Service</p>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Input
+              label="Service name"
+              placeholder="e.g., Spiral Binding"
+              value={newSvcName}
+              onChange={(e) => setNewSvcName(e.target.value)}
+            />
+            <Input
+              label="Price label"
+              placeholder="e.g., ₹25 / copy"
+              value={newSvcPrice}
+              onChange={(e) => setNewSvcPrice(e.target.value)}
+            />
+          </div>
+          <Input
+            label="Short description"
+            placeholder="e.g., Neat plastic coil binding for project reports and notes."
+            value={newSvcDesc}
+            onChange={(e) => setNewSvcDesc(e.target.value)}
+          />
+          <Button type="submit" leftIcon={<Plus className="h-4 w-4" />}>
+            Add Service to Home Page
+          </Button>
+        </form>
+      </Card>
     </div>
   )
 }

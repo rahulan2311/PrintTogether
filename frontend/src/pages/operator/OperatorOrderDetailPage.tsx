@@ -63,6 +63,7 @@ export function OperatorOrderDetailPage() {
 
   const [cancelOpen, setCancelOpen] = useState(false)
   const [cancelReason, setCancelReason] = useState('')
+  const [transitionNote, setTransitionNote] = useState('')
   const [pendingAction, setPendingAction] = useState<{
     next: BackendOrderStatus
     title: string
@@ -141,7 +142,7 @@ export function OperatorOrderDetailPage() {
       setOrder(updated)
       showToast({
         variant: 'success',
-        title: 'Order status updated',
+        title: next === 'READY_FOR_PICKUP' ? 'Customer notified: Ready for Pickup' : 'Order status updated',
         description: `${order.orderCode} → ${note}`,
       })
     } catch (err) {
@@ -374,7 +375,7 @@ export function OperatorOrderDetailPage() {
             </h2>
             <ul className="mt-3 divide-y divide-[#ECEFF8]">
               {order.documents.map((doc) => (
-                <li key={doc.id} className="flex items-center justify-between gap-3 py-3">
+                <li key={doc.id} className="flex flex-col gap-3 py-3 sm:flex-row sm:items-center sm:justify-between">
                   <div className="flex min-w-0 items-center gap-3">
                     <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#ECEEFE] text-[#6575E8]">
                       <FileText className="h-4.5 w-4.5" aria-hidden="true" />
@@ -391,6 +392,7 @@ export function OperatorOrderDetailPage() {
                   <Button
                     variant="outline"
                     size="sm"
+                    className="w-full sm:w-auto"
                     loading={downloadingId === doc.id}
                     leftIcon={<Download className="h-3.5 w-3.5" />}
                     onClick={() => downloadPdf(doc)}
@@ -418,6 +420,9 @@ export function OperatorOrderDetailPage() {
 
           <Card padding="md">
             <h2 className="text-base font-bold text-[#20243A]">Audit History</h2>
+            <p className="mt-0.5 text-xs text-[#68708A]">
+              Status changes automatically sync to the customer&apos;s timeline.
+            </p>
             <ul className="mt-3 space-y-3 text-xs">
               {order.statusHistory.map((ev, idx) => (
                 <li key={`${ev.createdAt}-${idx}`} className="border-l-2 border-[#A9A0F5] pl-3">
@@ -435,18 +440,44 @@ export function OperatorOrderDetailPage() {
       <ConfirmDialog
         open={Boolean(pendingAction)}
         title={pendingAction?.title ?? 'Confirm status change'}
-        description={pendingAction?.description ?? ''}
+        description={
+          pendingAction?.next === 'READY_FOR_PICKUP'
+            ? `${pendingAction.description} The customer will receive an in-app Ready for Pickup notification immediately.`
+            : (pendingAction?.description ?? '')
+        }
         confirmLabel={pendingAction?.confirmLabel ?? 'Confirm'}
         confirmDisabled={updating}
-        onCancel={() => setPendingAction(null)}
+        onCancel={() => {
+          setPendingAction(null)
+          setTransitionNote('')
+        }}
         onConfirm={() => {
           if (pendingAction) {
             const action = pendingAction
+            const finalNote = transitionNote.trim() || action.note
             setPendingAction(null)
-            void handleTransition(action.next, action.note)
+            setTransitionNote('')
+            void handleTransition(action.next, finalNote)
           }
         }}
-      />
+      >
+        <label htmlFor="detail-timeline-note" className="mb-1.5 block text-sm font-semibold text-[#20243A]">
+          Timeline message for customer (optional)
+        </label>
+        <textarea
+          id="detail-timeline-note"
+          rows={2}
+          maxLength={500}
+          value={transitionNote}
+          onChange={(e) => setTransitionNote(e.target.value)}
+          placeholder={
+            pendingAction?.next === 'READY_FOR_PICKUP'
+              ? 'e.g., Bagged and ready at front gate desk.'
+              : 'e.g., Started printing your PDFs.'
+          }
+          className="w-full rounded-xl border border-[#DCE0EE] bg-white p-3 text-sm text-[#20243A] focus:border-[#6575E8] focus:outline-none focus:ring-3 focus:ring-[#6575E8]/12"
+        />
+      </ConfirmDialog>
 
       <ConfirmDialog
         open={cancelOpen}

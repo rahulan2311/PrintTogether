@@ -109,9 +109,19 @@ export function OperatorDashboardPage() {
             Live snapshot of incoming paid orders, print queue, and verified revenue.
           </p>
         </div>
-        <Link to="/operator/orders">
-          <Button rightIcon={<ArrowRight className="h-4 w-4" />}>Manage All Orders</Button>
-        </Link>
+        <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:gap-2.5">
+          <Link to="/operator/queue">
+            <Button variant="outline" size="sm" fullWidth>Process Timeline</Button>
+          </Link>
+          <Link to="/operator/payments">
+            <Button variant="outline" size="sm" fullWidth>Payments &amp; History</Button>
+          </Link>
+          <Link to="/operator/orders" className="col-span-2 sm:col-span-1">
+            <Button size="sm" fullWidth rightIcon={<ArrowRight className="h-4 w-4" />}>
+              Manage All Orders
+            </Button>
+          </Link>
+        </div>
       </div>
 
       {error && (
@@ -122,19 +132,19 @@ export function OperatorDashboardPage() {
       )}
 
       {/* KPIs */}
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-3">
         {kpis.map((kpi) => {
           const Icon = kpi.icon
           return (
-            <Card key={kpi.label} padding="md" interactive className="flex items-center justify-between">
+            <Card key={kpi.label} padding="sm" interactive className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center sm:p-5">
               <div>
-                <p className="text-xs font-semibold text-[#68708A]">{kpi.label}</p>
-                <p className="font-display mt-2 text-3xl font-extrabold text-[#20243A] tabular-nums">
+                <p className="text-[11px] font-semibold text-[#68708A] sm:text-xs">{kpi.label}</p>
+                <p className="font-display mt-1 text-2xl font-extrabold text-[#20243A] tabular-nums sm:mt-2 sm:text-3xl">
                   {kpi.value}
                 </p>
               </div>
-              <div className={`flex h-12 w-12 items-center justify-center rounded-2xl ${kpi.tone}`}>
-                <Icon className="h-5.5 w-5.5" aria-hidden="true" />
+              <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl sm:h-12 sm:w-12 sm:rounded-2xl ${kpi.tone}`}>
+                <Icon className="h-4.5 w-4.5 sm:h-5.5 sm:w-5.5" aria-hidden="true" />
               </div>
             </Card>
           )

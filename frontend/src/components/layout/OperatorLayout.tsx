@@ -3,7 +3,9 @@ import { Link, Navigate, NavLink, Outlet, useNavigate } from 'react-router-dom'
 import {
   BarChart3,
   ClipboardList,
+  CreditCard,
   ExternalLink,
+  GitBranch,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -18,7 +20,9 @@ import { useAppState } from '../../context/AppStateContext'
 
 const sidebarLinks = [
   { to: '/operator/dashboard', label: 'Overview', icon: LayoutDashboard },
+  { to: '/operator/queue', label: 'Process Timeline', icon: GitBranch },
   { to: '/operator/orders', label: 'Orders', icon: ClipboardList },
+  { to: '/operator/payments', label: 'Payments & History', icon: CreditCard },
   { to: '/operator/customers', label: 'Customers', icon: Users },
   { to: '/operator/reports', label: 'Reports', icon: BarChart3 },
   { to: '/operator/settings', label: 'Settings', icon: Settings },
@@ -135,40 +139,80 @@ export function OperatorLayout() {
       )}
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="glass-nav sticky top-0 z-20 flex h-[74px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center gap-3">
+        <header className="glass-nav sticky top-0 z-20 flex h-[62px] items-center justify-between gap-2 px-3.5 sm:h-[74px] sm:gap-4 sm:px-6 lg:px-8">
+          <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
             <button
               type="button"
               onClick={() => setSidebarOpen(true)}
-              className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-white/80 bg-white/80 text-[#20243A] hover:bg-white lg:hidden cursor-pointer"
+              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/80 bg-white/80 text-[#20243A] hover:bg-white lg:hidden cursor-pointer"
               aria-label="Open operator menu"
             >
               <Menu className="h-5 w-5" />
             </button>
-            <div className="flex items-center gap-2.5">
-              <span className="font-display text-base font-bold text-[#20243A]">
-                Operator Console
+            <div className="flex min-w-0 items-center gap-2">
+              <span className="font-display truncate text-[15px] font-bold text-[#20243A] sm:text-base">
+                Operator
+              </span>
+              <span className="hidden font-display text-base font-bold text-[#20243A] sm:inline">
+                Console
               </span>
               <Badge variant={settings.acceptingOrders ? 'blue' : 'amber'} dot>
-                {settings.acceptingOrders ? 'Accepting Orders' : 'Paused'}
+                {settings.acceptingOrders ? 'Open' : 'Paused'}
               </Badge>
             </div>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex shrink-0 items-center gap-2 sm:gap-3">
             <span className="hidden rounded-full border border-white/80 bg-white/70 px-3 py-1 text-xs font-semibold text-[#68708A] sm:inline-flex">
               Live Session
             </span>
-            <span className="max-w-[160px] truncate text-sm font-semibold text-[#20243A]">
+            <span className="hidden max-w-[160px] truncate text-sm font-semibold text-[#20243A] sm:inline">
               {operator?.fullName ?? settings.operatorName}
             </span>
           </div>
         </header>
 
-        <main className="flex-1 p-4 sm:p-6 lg:p-8">
+        <main className="flex-1 p-3.5 pb-24 sm:p-6 lg:p-8 lg:pb-8">
           <div className="mx-auto max-w-6xl">
             <Outlet />
           </div>
         </main>
+
+        {/* Mobile bottom navigation bar */}
+        <nav
+          aria-label="Mobile operator navigation"
+          className="glass-strong fixed right-0 bottom-0 left-0 z-30 flex items-center justify-around border-t border-[#E6E9F4] px-1 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] lg:hidden"
+        >
+          {[
+            { to: '/operator/dashboard', label: 'Home', icon: LayoutDashboard },
+            { to: '/operator/queue', label: 'Timeline', icon: GitBranch },
+            { to: '/operator/orders', label: 'Orders', icon: ClipboardList },
+            { to: '/operator/payments', label: 'Payments', icon: CreditCard },
+          ].map((item) => {
+            const Icon = item.icon
+            return (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                className={({ isActive }) =>
+                  `flex flex-1 flex-col items-center justify-center gap-1 rounded-xl py-1.5 text-[11px] font-semibold transition-colors ${
+                    isActive ? 'text-[#6575E8]' : 'text-[#68708A]'
+                  }`
+                }
+              >
+                <Icon className="h-5 w-5" aria-hidden="true" />
+                <span>{item.label}</span>
+              </NavLink>
+            )
+          })}
+          <button
+            type="button"
+            onClick={() => setSidebarOpen(true)}
+            className="flex flex-1 flex-col items-center justify-center gap-1 rounded-xl py-1.5 text-[11px] font-semibold text-[#68708A] cursor-pointer"
+          >
+            <Menu className="h-5 w-5" aria-hidden="true" />
+            <span>More</span>
+          </button>
+        </nav>
       </div>
     </div>
   )

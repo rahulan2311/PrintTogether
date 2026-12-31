@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { ArrowLeft, FileText, Lock, MapPin, XCircle } from 'lucide-react'
+import { ArrowLeft, FileText, Lock, MapPin, PackageCheck, XCircle } from 'lucide-react'
 import { Button } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog'
@@ -57,24 +57,31 @@ export function OrderDetailPage() {
       return
     }
     let cancelled = false
-    setLoading(true)
-    setError(null)
-    ordersApi
-      .get(id)
-      .then((data) => {
-        if (!cancelled) setOrder(data)
-      })
-      .catch((err) => {
-        if (!cancelled) {
-          setError(err instanceof ApiError ? err.message : 'Unable to load order details.')
-          setOrder(null)
-        }
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false)
-      })
+    const fetchOrder = (initial: boolean) => {
+      if (initial) {
+        setLoading(true)
+        setError(null)
+      }
+      ordersApi
+        .get(id)
+        .then((data) => {
+          if (!cancelled) setOrder(data)
+        })
+        .catch((err) => {
+          if (!cancelled && initial) {
+            setError(err instanceof ApiError ? err.message : 'Unable to load order details.')
+            setOrder(null)
+          }
+        })
+        .finally(() => {
+          if (!cancelled && initial) setLoading(false)
+        })
+    }
+    fetchOrder(true)
+    const interval = window.setInterval(() => fetchOrder(false), 15000)
     return () => {
       cancelled = true
+      window.clearInterval(interval)
     }
   }, [id])
 
@@ -181,6 +188,18 @@ export function OrderDetailPage() {
           )}
         </div>
       </div>
+
+      {order.orderStatus === 'READY_FOR_PICKUP' && (
+        <div className="mt-6 flex items-start gap-3 rounded-2xl border border-[#C9CEF8] bg-[#ECEEFE] p-4 text-sm text-[#2A358A]">
+          <PackageCheck className="mt-0.5 h-5 w-5 shrink-0 text-[#4452C9]" aria-hidden="true" />
+          <div>
+            <p className="font-bold">Your order is Ready for Pickup!</p>
+            <p className="mt-0.5 text-xs">
+              Collect anytime during {order.businessHours}. Check the Home Pickup Point card below for exact pickup details.
+            </p>
+          </div>
+        </div>
+      )}
 
       <div className="mt-8 grid gap-6 lg:grid-cols-12">
         <div className="space-y-6 lg:col-span-7">

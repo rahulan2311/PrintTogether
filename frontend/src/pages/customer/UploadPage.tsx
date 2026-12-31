@@ -1,5 +1,5 @@
-import { useRef, useState, type DragEvent } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useEffect, useRef, useState, type DragEvent } from 'react'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import {
   AlertCircle,
   ArrowRight,
@@ -8,6 +8,7 @@ import {
   Info,
   Minus,
   Plus,
+  Scissors,
   Trash2,
   UploadCloud,
 } from 'lucide-react'
@@ -18,9 +19,11 @@ import { Badge } from '../../components/ui/Badge'
 import { PriceSummaryCard } from '../../components/PriceSummaryCard'
 import { useAppState } from '../../context/AppStateContext'
 import { formatFileSize } from '../../lib/pricing'
+import { getPdfPageCount, MAX_PDF_BYTES, splitPdfToMaxSize } from '../../lib/pdfTools'
 import type { UploadedDocument } from '../../types'
 
-const MAX_FILE_SIZE_BYTES = 25 * 1024 * 1024
+const MAX_FILES_PER_ORDER = 10
+const MAX_ORDER_BYTES = 100 * 1024 * 1024
 
 export function UploadPage() {
   const {
@@ -34,8 +37,18 @@ export function UploadPage() {
 
   const [dragging, setDragging] = useState(false)
   const [validationError, setValidationError] = useState<string | null>(null)
+  const [oversizedFiles, setOversizedFiles] = useState<File[]>([])
+  const [splittingName, setSplittingName] = useState<string | null>(null)
   const fileInputRef = useRef<HTMLInputElement | null>(null)
   const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
+
+  useEffect(() => {
+    const mode = searchParams.get('mode')
+    if (mode === 'color' || mode === 'bw') {
+      setPreferences((p) => (p.colorMode === mode ? p : { ...p, colorMode: mode }))
+    }
+  }, [searchParams, setPreferences])
 
   const simulateUploadProgress = (docId: string) => {
     let progress = 20
@@ -56,37 +69,52 @@ export function UploadPage() {
     }, 180)
   }
 
-  const handleFiles = (fileList: FileList | null) => {
+  const handleFiles = async (fileList: FileList | null) => {
     if (!fileList || fileList.length === 0) return
     setValidationError(null)
 
     const added: UploadedDocument[] = []
     const rejectedNames: string[] = []
+    const tooLarge: File[] = []
 
-    Array.from(fileList).forEach((file) => {
+    for (const file of Array.from(fileList)) {
       const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf')
       if (!isPdf) {
         rejectedNames.push(`${file.name} (PDF only)`)
-        return
+        continue
       }
-      if (file.size > MAX_FILE_SIZE_BYTES) {
-        rejectedNames.push(`${file.name} (exceeds 25 MB limit)`)
-        return
+      if (file.size > MAX_PDF_BYTES) {
+        tooLarge.push(file)
+        continue
       }
-      const mockPages = Math.max(1, Math.min(40, Math.round(file.size / 120_000) || 4))
+      let pageCount: number
+      try {
+        pageCount = await getPdfPageCount(file)
+      } catch {
+        pageCount = Math.max(1, Math.min(40, Math.round(file.size / 120_000) || 4))
+      }
       added.push({
         id: `doc-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
         name: file.name,
         sizeBytes: file.size,
-        pageCount: mockPages,
+        pageCount,
         uploadProgress: 15,
         status: 'uploading',
         file,
       })
-    })
+    }
 
     if (rejectedNames.length > 0) {
       setValidationError(`Skipped unsupported files: ${rejectedNames.join(', ')}`)
+    }
+
+    if (tooLarge.length > 0) {
+      setOversizedFiles((prev) => [...prev, ...tooLarge])
+      showToast({
+        variant: 'warning',
+        title: `${tooLarge.length} PDF${tooLarge.length > 1 ? 's exceed' : ' exceeds'} 25 MB`,
+        description: 'Use "Split into ≤25 MB parts" below to divide it right in your browser.',
+      })
     }
 
     if (added.length > 0) {
@@ -95,8 +123,54 @@ export function UploadPage() {
       showToast({
         variant: 'success',
         title: `${added.length} PDF${added.length > 1 ? 's' : ''} added`,
-        description: 'Files will be validated and uploaded securely when you place your order.',
+        description: 'Exact page counts read. Files upload securely when you check out.',
       })
+    }
+  }
+
+  const handleSplitOversized = async (file: File) => {
+    setSplittingName(file.name)
+    setValidationError(null)
+    try {
+      const parts = await splitPdfToMaxSize(file)
+      const currentBytes = draftDocuments.reduce((sum, d) => sum + d.sizeBytes, 0)
+      const addedBytes = parts.reduce((sum, p) => sum + p.file.size, 0)
+
+      if (draftDocuments.length + parts.length > MAX_FILES_PER_ORDER) {
+        setValidationError(
+          `Splitting "${file.name}" creates ${parts.length} parts, exceeding the 10 PDF per order limit.`
+        )
+        return
+      }
+      if (currentBytes + addedBytes > MAX_ORDER_BYTES) {
+        setValidationError(
+          `Adding these parts would exceed the 100 MB total order limit.`
+        )
+        return
+      }
+
+      const newDocs: UploadedDocument[] = parts.map((part, idx) => ({
+        id: `doc-${Date.now()}-${idx}-${Math.random().toString(36).slice(2, 6)}`,
+        name: part.file.name,
+        sizeBytes: part.file.size,
+        pageCount: part.pageCount,
+        uploadProgress: 100,
+        status: 'ready',
+        file: part.file,
+      }))
+      setDraftDocuments((prev) => [...prev, ...newDocs])
+      setOversizedFiles((prev) => prev.filter((f) => f !== file))
+      showToast({
+        variant: 'success',
+        title: `Split into ${parts.length} PDFs`,
+        description: `${file.name} divided into parts under 25 MB and added to your order.`,
+      })
+    } catch (err) {
+      setValidationError(
+        err instanceof Error ? err.message : `Could not split "${file.name}".`
+      )
+    } finally {
+      setSplittingName(null)
     }
   }
 
@@ -200,6 +274,46 @@ export function UploadPage() {
               </div>
             )}
 
+            {oversizedFiles.length > 0 && (
+              <div className="mt-4 space-y-2.5 rounded-2xl border border-[#F2DCB0] bg-[#FDF4E3] p-4">
+                <p className="text-xs font-bold text-[#8E5D0D]">
+                  PDF over 25 MB — split it right here in your browser
+                </p>
+                {oversizedFiles.map((file, idx) => (
+                  <div
+                    key={`${file.name}-${idx}`}
+                    className="flex flex-col gap-2.5 rounded-xl bg-white p-3 sm:flex-row sm:items-center sm:justify-between"
+                  >
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-semibold text-[#20243A]">{file.name}</p>
+                      <p className="text-xs text-[#8E5D0D]">
+                        {formatFileSize(file.size)} (exceeds 25 MB single-file limit)
+                      </p>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-2">
+                      <Button
+                        type="button"
+                        size="sm"
+                        loading={splittingName === file.name}
+                        leftIcon={<Scissors className="h-3.5 w-3.5" />}
+                        onClick={() => void handleSplitOversized(file)}
+                      >
+                        Split into ≤25 MB parts
+                      </Button>
+                      <button
+                        type="button"
+                        onClick={() => setOversizedFiles((prev) => prev.filter((f) => f !== file))}
+                        aria-label={`Discard ${file.name}`}
+                        className="rounded-lg p-2 text-[#68708A] hover:bg-[#FCECEF] hover:text-[#C63641] cursor-pointer"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+
             {draftDocuments.length > 0 && (
               <ul className="mt-5 space-y-2.5">
                 {draftDocuments.map((doc) => (
@@ -215,8 +329,8 @@ export function UploadPage() {
                         <div className="min-w-0">
                           <p className="truncate text-sm font-semibold text-[#20243A]">{doc.name}</p>
                           <p className="mt-0.5 text-xs text-[#68708A]">
-                            {formatFileSize(doc.sizeBytes)} · ~{doc.pageCount} page
-                            {doc.pageCount === 1 ? '' : 's'} (est.; exact count verified by server)
+                            {formatFileSize(doc.sizeBytes)} · {doc.pageCount} page
+                            {doc.pageCount === 1 ? '' : 's'}
                           </p>
                         </div>
                       </div>

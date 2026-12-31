@@ -1,5 +1,6 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { loadServices, type ServiceItem } from '../../lib/servicesCatalog'
 import {
   ArrowRight,
   CheckCircle2,
@@ -24,7 +25,20 @@ import { useAppState } from '../../context/AppStateContext'
 
 export function HomePage() {
   const [openFaq, setOpenFaq] = useState<number | null>(0)
+  const [services, setServices] = useState<ServiceItem[]>(loadServices)
   const { settings } = useAppState()
+
+  useEffect(() => {
+    const sync = () => setServices(loadServices())
+    window.addEventListener('pt-services-updated', sync)
+    window.addEventListener('storage', sync)
+    return () => {
+      window.removeEventListener('pt-services-updated', sync)
+      window.removeEventListener('storage', sync)
+    }
+  }, [])
+
+  const visibleServices = services.filter((s) => s.enabled)
 
   return (
     <div>
@@ -32,31 +46,37 @@ export function HomePage() {
       <section className="relative overflow-hidden border-b border-white/70">
         <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 pt-12 pb-16 sm:px-6 sm:pt-16 sm:pb-24 lg:grid-cols-12">
           <div className="lg:col-span-7">
-            <div className="inline-flex items-center gap-2 rounded-full border border-[#D2D8FA] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#6575E8] glass">
-              <span className="h-2 w-2 rounded-full bg-[#6575E8]" aria-hidden="true" />
-              <span>Open Daily · 6:00 AM – 12:00 Midnight · Tambaram West</span>
-            </div>
-
-            <h1 className="font-display mt-6 text-4xl font-extrabold tracking-tight text-[#20243A] sm:text-5xl lg:text-[3.35rem] lg:leading-[1.08]">
-              Crisp neighbourhood printing, without the shop queue.
+            <h1 className="font-display text-4xl font-extrabold tracking-tight text-[#20243A] sm:text-5xl lg:text-[3.35rem] lg:leading-[1.08]">
+              Send your PDFs online. Pick them up warm and ready.
             </h1>
 
             <p className="mt-5 max-w-xl text-base leading-relaxed text-[#5B627B] sm:text-lg">
-              Upload one or more PDFs from your phone or laptop, pick your printing preferences once, pay securely online, and pick up your prints from our family-operated desk in Tambaram West.
+              No waiting in line or fighting with USB drives. Upload from your phone in seconds, see your exact price upfront, and collect your neat, ready-to-go prints from our home desk in Tambaram West.
             </p>
 
-            <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
-              <Link to="/upload">
+            <div className="mt-8 grid grid-cols-2 gap-3 sm:flex sm:flex-wrap sm:items-center">
+              <Link to="/upload" className="col-span-2 sm:col-span-1">
                 <Button
                   size="lg"
+                  fullWidth
                   leftIcon={<Upload className="h-4.5 w-4.5" />}
                   rightIcon={<ArrowRight className="h-4 w-4" />}
                 >
                   Upload &amp; Print
                 </Button>
               </Link>
-              <a href="#how-it-works">
-                <Button variant="outline" size="lg">
+              <a href="#services">
+                <Button variant="outline" size="lg" fullWidth>
+                  Services
+                </Button>
+              </a>
+              <a href="#pricing">
+                <Button variant="outline" size="lg" fullWidth>
+                  Pricing
+                </Button>
+              </a>
+              <a href="#how-it-works" className="col-span-2 sm:col-span-1">
+                <Button variant="ghost" size="lg" fullWidth>
                   How It Works
                 </Button>
               </a>
@@ -142,8 +162,56 @@ export function HomePage() {
         </div>
       </section>
 
+      {/* Services Provided */}
+      <section id="services" className="scroll-mt-24 border-b border-white/70 bg-white/45 backdrop-blur-sm">
+        <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
+          <div className="mx-auto max-w-2xl text-center">
+            <p className="text-xs font-bold tracking-[0.14em] text-[#6575E8] uppercase">Our Services</p>
+            <h2 className="font-display mt-2 text-3xl font-bold text-[#20243A] sm:text-4xl">
+              What we print for you.
+            </h2>
+            <p className="mt-2.5 text-sm text-[#68708A] sm:text-base">
+              Pick a service below to jump straight into uploading your PDFs.
+            </p>
+          </div>
+          <div className="mt-9 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {visibleServices.map((svc) => (
+              <Card key={svc.id} padding="md" interactive className="flex flex-col justify-between bg-white">
+                <div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#ECEEFE] text-[#6575E8]">
+                      {svc.mode === 'color' ? (
+                        <Sparkles className="h-5 w-5" aria-hidden="true" />
+                      ) : (
+                        <Printer className="h-5 w-5" aria-hidden="true" />
+                      )}
+                    </span>
+                    <Badge variant={svc.mode === 'color' ? 'blue' : 'sage'}>{svc.priceLabel}</Badge>
+                  </div>
+                  <h3 className="mt-4 text-lg font-bold text-[#20243A]">{svc.name}</h3>
+                  <p className="mt-1.5 text-sm leading-relaxed text-[#68708A]">{svc.description}</p>
+                </div>
+                <Link
+                  to={svc.mode ? `/upload?mode=${svc.mode}` : '/upload'}
+                  className="mt-5 block"
+                >
+                  <Button
+                    variant={svc.mode === 'color' ? 'primary' : 'outline'}
+                    size="sm"
+                    fullWidth
+                    rightIcon={<ArrowRight className="h-4 w-4" />}
+                  >
+                    Use {svc.name}
+                  </Button>
+                </Link>
+              </Card>
+            ))}
+          </div>
+        </div>
+      </section>
+
       {/* Transparent Pricing */}
-      <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
+      <section id="pricing" className="scroll-mt-24 mx-auto max-w-6xl px-4 py-16 sm:px-6">
         <div className="mx-auto max-w-2xl text-center">
           <p className="text-xs font-bold tracking-[0.14em] text-[#6575E8] uppercase">Simple Pricing</p>
           <h2 className="font-display mt-2 text-3xl font-bold text-[#20243A] sm:text-4xl">
@@ -179,7 +247,7 @@ export function HomePage() {
                 <li className="flex items-center gap-2"><CheckCircle2 className="h-4 w-4 text-[#6575E8]" /> Multiple PDFs in one order</li>
               </ul>
             </div>
-            <Link to="/upload" className="mt-7 block">
+            <Link to="/upload?mode=bw" className="mt-7 block">
               <Button variant="outline" fullWidth rightIcon={<ArrowRight className="h-4 w-4" />}>
                 Print Black &amp; White
               </Button>
@@ -212,7 +280,7 @@ export function HomePage() {
                 <li className="flex items-center gap-2"><CheckCircle2 className="h-4 w-4 text-white" /> Minimum order ₹{MINIMUM_ORDER_AMOUNT}</li>
               </ul>
             </div>
-            <Link to="/upload" className="mt-7 block">
+            <Link to="/upload?mode=color" className="mt-7 block">
               <Button
                 fullWidth
                 className="!bg-white !text-[#3D4BB8] hover:!bg-[#ECEEFE] focus-visible:!ring-white/80 font-bold"
@@ -226,7 +294,7 @@ export function HomePage() {
       </section>
 
       {/* 3-Step Ordering */}
-      <section id="how-it-works" className="border-y border-white/70 bg-white/45 backdrop-blur-sm">
+      <section id="how-it-works" className="scroll-mt-24 border-y border-white/70 bg-white/45 backdrop-blur-sm">
         <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
           <div className="max-w-xl">
             <p className="text-xs font-bold tracking-[0.14em] text-[#6575E8] uppercase">How It Works</p>

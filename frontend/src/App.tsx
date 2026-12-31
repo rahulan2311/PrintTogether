@@ -16,6 +16,8 @@ import { SupportPage } from './pages/customer/SupportPage'
 
 import { OperatorLoginPage } from './pages/operator/OperatorLoginPage'
 import { OperatorDashboardPage } from './pages/operator/OperatorDashboardPage'
+import { OperatorQueuePage } from './pages/operator/OperatorQueuePage'
+import { OperatorPaymentsPage } from './pages/operator/OperatorPaymentsPage'
 import { OperatorOrdersPage } from './pages/operator/OperatorOrdersPage'
 import { OperatorOrderDetailPage } from './pages/operator/OperatorOrderDetailPage'
 import { OperatorCustomersPage } from './pages/operator/OperatorCustomersPage'
@@ -46,6 +48,8 @@ export function App() {
           {/* Operator workspace (protected by OperatorLayout & backend RBAC) */}
           <Route element={<OperatorLayout />}>
             <Route path="/operator/dashboard" element={<OperatorDashboardPage />} />
+            <Route path="/operator/queue" element={<OperatorQueuePage />} />
+            <Route path="/operator/payments" element={<OperatorPaymentsPage />} />
             <Route path="/operator/orders" element={<OperatorOrdersPage />} />
             <Route path="/operator/orders/:id" element={<OperatorOrderDetailPage />} />
             <Route path="/operator/customers" element={<OperatorCustomersPage />} />
